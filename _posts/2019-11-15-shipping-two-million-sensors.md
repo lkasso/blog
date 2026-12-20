@@ -2,6 +2,7 @@
 title: "Shipping two million sensors"
 date: 2019-11-15
 categories: [MbientLab]
+description: "How a friend-of-a-friend introduction in San Francisco turned into MbientLab, a Bluetooth sensor company that shipped two million units."
 ---
 
 I left Intel at the end of 2012 without much of a plan, which turned out to be the right amount of plan.

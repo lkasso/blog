@@ -84,6 +84,57 @@
   }
 }
 
+/* Caption under the home page timeline. Muted and a touch smaller than body
+   text, but kept at 0.95em so it stays comfortable to read; Chirpy's muted
+   color clears 4.5:1 on both the light and dark surfaces. */
+.journey-caption {
+  font-size: 0.95em;
+  color: var(--text-muted-color);
+  margin-top: 0.5rem;
+}
+
+/* Theme filter above the home page post list. Pills in theme colors, so both
+   light and dark mode come from Chirpy's own variables. The pressed state is
+   carried by aria-pressed, which also tells a screen reader which is active. */
+.writing-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.25rem 0 1.25rem;
+
+  button {
+    font-size: 0.85rem;
+    padding: 0.25rem 0.8rem;
+    border-radius: 1rem;
+    border: 1px solid var(--btn-border-color);
+    background: var(--button-bg);
+    color: var(--text-color);
+    cursor: pointer;
+
+    &:hover:not([disabled]) {
+      border-color: var(--link-color);
+      color: var(--link-color);
+    }
+
+    &[aria-pressed='true'] {
+      background: var(--link-color);
+      border-color: var(--link-color);
+      color: var(--main-bg);
+    }
+
+    &[disabled] {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+}
+
+/* The filter hides cards with the `hidden` attribute; Bootstrap's .card sets
+   display, which would otherwise win over the attribute's UA style. */
+#post-list > .card-wrapper[hidden] {
+  display: none !important;
+}
+
 /*
  * Era post section cards.
  *

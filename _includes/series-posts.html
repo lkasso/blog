@@ -1,0 +1,25 @@
+{%- comment -%}
+  Post list for one writing series. Used by _tabs/writing.md, once per series:
+
+    {% include series-posts.html category="Gradle to the Grave" %}
+
+  A series is a category with no entry in _data/journey.yml, so its posts get
+  no timeline dot; this list and the /categories/<slug>/ archive are where they
+  are found. Markup mirrors the gem's _layouts/category.html so the list looks
+  like the archive pages.
+{%- endcomment -%}
+{% include lang.html %}
+{% assign series_posts = site.categories[include.category] %}
+{% if series_posts and series_posts.size > 0 %}
+  <ul class="content ps-0">
+    {% for post in series_posts %}
+      <li class="d-flex justify-content-between px-md-3">
+        <a href="{{ post.url | relative_url }}">{{ post.title }}</a>
+        <span class="dash flex-grow-1"></span>
+        {% include datetime.html date=post.date class='text-muted small text-nowrap' lang=lang %}
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <p class="text-muted">Nothing here yet.</p>
+{% endif %}

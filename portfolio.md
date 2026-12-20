@@ -1,5 +1,7 @@
 ---
 title: Portfolio
+layout: page
+permalink: /portfolio/
 ---
 
 ## Claude Code

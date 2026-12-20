@@ -5,12 +5,17 @@ lang: en
 timezone: America/Los_Angeles
 
 title: Laura Kassovic
-tagline: Electrical engineer turned writer and advocate.
+tagline: Engineer, writer and advocate.
 description: >-
   Writing about Gradle, build systems, open source in enterprise, developer experience,
   and AI-assisted software workflows.
 
 url: "https://laura.kassovic.com"
+
+# Post URLs carry the category. Slugified so the multi-word series categories
+# ("Gradle to the Grave") become gradle-to-the-grave/ rather than %20s; the
+# single-word era categories come out exactly as they did before.
+permalink: /:slugified_categories/:year/:month/:day/:title:output_ext
 baseurl: ""
 
 github:
@@ -24,6 +29,9 @@ social:
     - https://x.com/oss_enterprise
     - https://bsky.app/profile/oss_enterprise.bsky.social
     - https://www.linkedin.com/in/laurakassovic/
+    - https://www.youtube.com/@oss_enterprise
+    - https://dev.to/oss_enterprise
+    - https://ossenterprise.substack.com/
 
 # Theme
 theme: jekyll-theme-chirpy

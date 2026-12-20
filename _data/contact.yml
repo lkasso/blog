@@ -24,7 +24,10 @@
 - type: github
   icon: "fab fa-github"
 
-- type: twitter
+# Deliberately `x`, not `twitter`: the gem hard-codes `twitter` to build
+# https://twitter.com/<site.twitter.username> and ignores `url:`, which
+# rendered as a bare https://twitter.com/ link.
+- type: x
   icon: "fa-brands fa-x-twitter"
   url: "https://x.com/oss_enterprise"
 
@@ -35,6 +38,20 @@
 - type: linkedin
   icon: "fab fa-linkedin"
   url: "https://www.linkedin.com/in/laurakassovic/"
+
+- type: youtube
+  icon: "fab fa-youtube"
+  url: "https://www.youtube.com/@oss_enterprise"
+
+- type: devto
+  icon: "fab fa-dev"
+  url: "https://dev.to/oss_enterprise"
+
+# Font Awesome 6.5.2 (what Chirpy 7.0.1 loads) has no Substack icon; the
+# bookmark is the closest stand-in for its logo. Swap if a later FA adds one.
+- type: substack
+  icon: "fas fa-bookmark"
+  url: "https://ossenterprise.substack.com/"
 
 - type: email
   icon: "fas fa-envelope"

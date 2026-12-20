@@ -2,6 +2,7 @@
 title: "Down to the last PCB"
 date: 2026-09-05
 categories: [MbientLab]
+description: "MbientLab is closing quietly, the way most small companies end. What the last years of it looked like."
 ---
 
 MbientLab is closing.

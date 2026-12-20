@@ -31,10 +31,21 @@ Example front matter:
 ---
 title: "My post title"
 date: 2026-05-17
+description: "One sentence for link previews and the home page feed."
 categories: [Gradle]
-tags: [gradle, build-systems]
 ---
 ```
+
+`categories:` takes exactly one value. Either an era, which puts the post on
+that bar of the home page timeline:
+
+- `Intel`, `MbientLab`, `Unit21`, `Gradle`, `Beacon`
+
+or a writing series, which gets its own page in the sidebar:
+
+- `Gradle to the Grave`
+- `AI for the Rest of Us`
+- `Stream of Kasso-ness`
 
 ## Customize
 

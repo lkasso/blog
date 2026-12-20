@@ -32,7 +32,7 @@ layout: null
     },
     {
       "name": "list_posts_for_era",
-      "description": "Posts written about one era of Laura's career. Personal holds essays not tied to a job.",
+      "description": "Posts filed under one era of Laura's career, or under one of her writing series: Gradle to the Grave, AI for the Rest of Us, Stream of Kasso-ness.",
       "inputSchema": {
         "type": "object",
         "properties": { "era": { "type": "string", "enum": {{ post_eras | jsonify }} } },
