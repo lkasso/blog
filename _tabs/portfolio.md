@@ -1,5 +1,7 @@
 ---
 title: Portfolio
+icon: fas fa-briefcase
+order: 2
 ---
 
 ## Claude Code
