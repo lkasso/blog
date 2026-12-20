@@ -11,6 +11,11 @@ description: >-
   and AI-assisted software workflows.
 
 url: "https://laura.kassovic.com"
+
+# Post URLs carry the category. Slugified so the multi-word series categories
+# ("Gradle to the Grave") become gradle-to-the-grave/ rather than %20s; the
+# single-word era categories come out exactly as they did before.
+permalink: /:slugified_categories/:year/:month/:day/:title:output_ext
 baseurl: ""
 
 github:

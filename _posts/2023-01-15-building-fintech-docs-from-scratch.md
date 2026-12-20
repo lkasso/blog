@@ -2,6 +2,7 @@
 title: "Building fintech docs from scratch"
 date: 2023-01-15
 categories: [Unit21]
+description: "Leaving hardware for technical writing, and building Unit21's developer documentation from nothing."
 ---
 
 I found the job browsing LinkedIn, looking for things to do that were not software development.

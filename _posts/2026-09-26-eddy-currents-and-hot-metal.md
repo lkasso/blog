@@ -2,6 +2,7 @@
 title: "Eddy currents and hot metal"
 date: 2026-09-26
 categories: [Beacon]
+description: "Beacon, a 3D printer probe that measures distance to the bed with eddy currents instead of moving parts."
 ---
 
 Matt was always deep in 3D printing, and he had a problem he could not stop thinking about: getting a perfect first layer, every time, on any bed.

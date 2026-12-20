@@ -1,7 +1,10 @@
 ---
 title: "The enshittification of the customer base"
 date: 2026-09-07
-categories: [Personal]
+categories: [Stream of Kasso-ness]
+# Pinned to the URL it was first published at, under the old Personal category.
+permalink: /personal/2026/09/07/the-enshittification-of-the-customer-base.html
+description: "For years I signed support emails as Andrew, because customers were kinder to him than to me. What that says about customers."
 ---
 
 For the last few years of running my company, I signed customer support emails

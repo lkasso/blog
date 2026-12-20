@@ -2,6 +2,7 @@
 title: "Inheriting a decade of documentation"
 date: 2023-12-15
 categories: [Gradle]
+description: "My first year as a technical writer at Gradle, inheriting documentation that had been growing for over a decade."
 ---
 
 This one is still going, so this is only the first year of it.

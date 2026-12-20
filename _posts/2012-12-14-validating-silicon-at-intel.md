@@ -2,6 +2,7 @@
 title: "Validating and designing silicon at Intel"
 date: 2012-12-14
 categories: [Intel]
+description: "From a Purdue internship on Intel's post-silicon validation team to designing silicon, and why I left at the end of 2012."
 ---
 
 It was the end of my junior year at Purdue, studying electrical engineering, and the start of the summer of 2008.
