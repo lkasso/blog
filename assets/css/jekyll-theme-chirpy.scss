@@ -84,6 +84,15 @@
   }
 }
 
+/* Caption under the home page timeline. Muted and a touch smaller than body
+   text, but kept at 0.95em so it stays comfortable to read; Chirpy's muted
+   color clears 4.5:1 on both the light and dark surfaces. */
+.journey-caption {
+  font-size: 0.95em;
+  color: var(--text-muted-color);
+  margin-top: 0.5rem;
+}
+
 /* Theme filter above the home page post list. Pills in theme colors, so both
    light and dark mode come from Chirpy's own variables. The pressed state is
    carried by aria-pressed, which also tells a screen reader which is active. */
