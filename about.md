@@ -1,7 +1,7 @@
 ---
 title: About
-icon: fas fa-user
-order: 2
+layout: page
+permalink: /about/
 ---
 
 I'm Laura Kassovic. I started as an electrical engineer, spent a decade running

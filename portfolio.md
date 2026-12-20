@@ -1,7 +1,7 @@
 ---
 title: Portfolio
-icon: fas fa-briefcase
-order: 3
+layout: page
+permalink: /portfolio/
 ---
 
 ## Claude Code
