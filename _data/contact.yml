@@ -24,7 +24,10 @@
 - type: github
   icon: "fab fa-github"
 
-- type: twitter
+# Deliberately `x`, not `twitter`: the gem hard-codes `twitter` to build
+# https://twitter.com/<site.twitter.username> and ignores `url:`, which
+# rendered as a bare https://twitter.com/ link.
+- type: x
   icon: "fa-brands fa-x-twitter"
   url: "https://x.com/oss_enterprise"
 
