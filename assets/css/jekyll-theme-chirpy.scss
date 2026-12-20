@@ -84,6 +84,37 @@
   }
 }
 
+/*
+ * About and Portfolio sit at the foot of the sidebar, just above the social
+ * icons, with Home and Writing at the top.
+ *
+ * CSS rather than a fork of the gem's _includes/sidebar.html. The <nav> already
+ * has flex-grow-1 and fills the space between profile and icons; making it and
+ * its list flex columns lets `margin-top: auto` on the About item push it and
+ * everything after it (Portfolio, by `order:` in _tabs) to the bottom. On a
+ * sidebar too short to have spare room, the auto margin is zero and the list
+ * just flows normally.
+ *
+ * Matched by href, so it depends on About keeping the /about/ URL and on the
+ * tab `order:` keeping About and Portfolio last. If :has() is unsupported the
+ * items simply stay in place.
+ */
+#sidebar nav {
+  display: flex;
+  flex-direction: column;
+
+  ul.nav {
+    flex-grow: 1;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    margin-bottom: 1rem;
+  }
+
+  li.nav-item:has(> a[href='/about/']) {
+    margin-top: auto;
+  }
+}
+
 /* Theme filter above the home page post list. Pills in theme colors, so both
    light and dark mode come from Chirpy's own variables. The pressed state is
    carried by aria-pressed, which also tells a screen reader which is active. */
