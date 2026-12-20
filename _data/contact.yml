@@ -43,6 +43,16 @@
   icon: "fab fa-youtube"
   url: "https://www.youtube.com/@oss_enterprise"
 
+- type: devto
+  icon: "fab fa-dev"
+  url: "https://dev.to/oss_enterprise"
+
+# Font Awesome 6.5.2 (what Chirpy 7.0.1 loads) has no Substack icon; the
+# bookmark is the closest stand-in for its logo. Swap if a later FA adds one.
+- type: substack
+  icon: "fas fa-bookmark"
+  url: "https://ossenterprise.substack.com/"
+
 - type: email
   icon: "fas fa-envelope"
   noblank: true
