@@ -29,9 +29,87 @@ layout: home
   <span aria-hidden="true">·</span>
   <a href="https://www.linkedin.com/in/laurakassovic/">LinkedIn</a>
   <span aria-hidden="true">·</span>
+  <a href="https://www.youtube.com/@oss_enterprise">YouTube</a>
+  <span aria-hidden="true">·</span>
   <a href="mailto:laura@kassovic.com">Email</a>
 </p>
 
 {% include journey-banner.html %}
 
 <h2 id="writing-heading">Writing</h2>
+
+<!--
+  Filter for the post list below. Each card in _layouts/home.html already
+  prints its category in a `.categories` span; the script reads that text, so
+  the forked layout needs no second change. If a theme upgrade renames that
+  span, the filter stops hiding anything (it fails open, showing every post).
+
+  A series button filters to that one category. "Career" is every post whose
+  category is not a series, i.e. the era posts. A series with no posts yet is
+  disabled rather than hidden, so the set of series stays visible.
+
+  Pagination caveat: this only filters the cards on the current page
+  (paginate: 10 in _config.yml). Fine while the site has fewer posts than that.
+-->
+{%- assign series = "Gradle to the Grave|AI for the Rest of Us|Stream of Kasso-ness" | split: "|" -%}
+{%- assign series_total = 0 -%}
+<div class="writing-filter" role="group" aria-label="Filter posts by theme">
+  <button type="button" data-filter="all" aria-pressed="true">All</button>
+  {%- for s in series %}
+    {%- assign n = site.categories[s] | size -%}
+    {%- assign series_total = series_total | plus: n %}
+  <button type="button" data-filter="{{ s | slugify }}" data-category="{{ s }}" aria-pressed="false"{% if n == 0 %} disabled title="Nothing here yet"{% endif %}>{{ s }}</button>
+  {%- endfor %}
+  {%- assign career_total = site.posts.size | minus: series_total %}
+  <button type="button" data-filter="career" aria-pressed="false"{% if career_total == 0 %} disabled{% endif %}>Career</button>
+</div>
+<p class="writing-filter-empty text-muted" hidden>No posts in this theme on this page.</p>
+
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var bar = document.querySelector('.writing-filter');
+    var empty = document.querySelector('.writing-filter-empty');
+    var cards = document.querySelectorAll('#post-list > .card-wrapper');
+    if (!bar || !cards.length) return;
+
+    var buttons = bar.querySelectorAll('button');
+    var series = {};
+    buttons.forEach(function (b) {
+      if (b.dataset.category) series[b.dataset.category] = b.dataset.filter;
+    });
+
+    function keyFor(card) {
+      var el = card.querySelector('.categories');
+      if (!el) return null;
+      var cat = el.textContent.trim();
+      return series[cat] || 'career';
+    }
+
+    function apply(filter, updateUrl) {
+      var shown = 0;
+      cards.forEach(function (card) {
+        var key = keyFor(card);
+        var match = filter === 'all' || key === null || key === filter;
+        card.hidden = !match;
+        if (match) shown++;
+      });
+      buttons.forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.filter === filter));
+      });
+      empty.hidden = shown > 0;
+      if (updateUrl) {
+        var url = filter === 'all' ? location.pathname + location.search : '#' + filter;
+        history.replaceState(null, '', url);
+      }
+    }
+
+    bar.addEventListener('click', function (e) {
+      var b = e.target.closest('button');
+      if (b && !b.disabled) apply(b.dataset.filter, true);
+    });
+
+    var initial = location.hash.slice(1);
+    var match = bar.querySelector('button[data-filter="' + initial + '"]:not([disabled])');
+    if (match) apply(initial, false);
+  });
+</script>
