@@ -95,7 +95,10 @@ class PostCheck
   rescue Psych::SyntaxError => e
     @problems << [:error, e.line + 1, "front matter does not parse as YAML: #{e.problem}"]
     nil
-  rescue Psych::Exception => e # e.g. an &anchor / *alias: aliases stay disabled
+  rescue Psych::BadAlias # aliases stay disabled
+    error("front matter could not be read: YAML anchors and aliases (&name, *name) are not allowed")
+    nil
+  rescue Psych::Exception => e
     error("front matter could not be read: #{e.message}")
     nil
   end
