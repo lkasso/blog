@@ -95,6 +95,9 @@ class PostCheck
   rescue Psych::SyntaxError => e
     @problems << [:error, e.line + 1, "front matter does not parse as YAML: #{e.problem}"]
     nil
+  rescue Psych::Exception => e # e.g. an &anchor / *alias: aliases stay disabled
+    error("front matter could not be read: #{e.message}")
+    nil
   end
 
   def check_keys(data, file_date)
@@ -124,7 +127,12 @@ class PostCheck
     if value.nil?
       error("date is required", "date")
     elsif value.is_a?(String) && value.match?(/\A\d{4}-\d{2}-\d{2}\z/)
-      error("date #{value} is not a real date", "date") # YAML leaves an impossible date as text
+      # A quoted date, or an impossible one YAML left as text: Jekyll accepts the first.
+      begin
+        check_date(Date.iso8601(value), file_date)
+      rescue Date::Error
+        error("date #{value} is not a real date", "date")
+      end
     elsif !value.is_a?(Date)
       error(PLAIN_DATE, "date")
     elsif file_date && value != file_date
