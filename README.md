@@ -47,6 +47,8 @@ or a writing series, which gets its own page in the sidebar:
 - `AI for the Rest of Us`
 - `Stream of Kasso-ness`
 
+CI enforces these rules on every pull request with `scripts/check_front_matter.rb`; run `ruby scripts/check_front_matter.rb` to check locally.
+
 ## Customize
 
 Edit `_config.yml` for:

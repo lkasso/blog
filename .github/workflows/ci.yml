@@ -27,6 +27,9 @@ jobs:
           ruby-version: "3.3"
           bundler-cache: true
 
+      - name: Check post front matter
+        run: ruby scripts/check_front_matter.rb
+
       # Same command and environment the Pages workflow deploys with, so a PR
       # that builds here is a PR that will deploy.
       - name: Build site
