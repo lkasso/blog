@@ -13,7 +13,7 @@ require "yaml"
 # A post's one category must be one of these, case included.
 # A new era also needs _data/journey.yml and README.md.
 # A new series also needs index.html, _tabs/writing.md, README.md and the
-# SERIES list in scripts/devto_draft.rb.
+# SERIES lists in scripts/devto_draft.rb and scripts/share_issue.rb.
 CATEGORIES = [
   "Intel", "MbientLab", "Unit21", "Gradle", "Beacon",
   "Gradle to the Grave", "AI for the Rest of Us", "Stream of Kasso-ness"

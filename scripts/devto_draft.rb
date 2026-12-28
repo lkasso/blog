@@ -37,8 +37,8 @@ require "yaml"
 
 ROOT = File.expand_path("..", __dir__)
 
-# Must match the series names in scripts/check_front_matter.rb, index.html and
-# _tabs/writing.md. Era categories are deliberately absent.
+# Must match the series names in scripts/check_front_matter.rb,
+# scripts/share_issue.rb, index.html and _tabs/writing.md. Era categories are deliberately absent.
 SERIES = ["Gradle to the Grave", "AI for the Rest of Us", "Stream of Kasso-ness"].freeze
 
 ERA_OPEN = /\A\s*<div class="era" markdown="1">\s*\z/
