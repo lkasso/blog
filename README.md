@@ -57,10 +57,17 @@ up to 10 minutes for each to be live: listed in `/data/posts.json`, returning
 HTTP 200, and present in `/feed.xml`. A post that never shows up fails the run.
 Future-dated posts and `published: false` posts are skipped.
 
+A **series** post that sets `devto_tags` also gets a **dev.to draft**, never
+published: same title, description and tags, the live URL as its canonical URL,
+and the series as its dev.to series. Era posts and posts without `devto_tags`
+are not cross-posted. Publish the draft yourself on dev.to. A post that already
+has a dev.to article with that canonical URL is skipped, so re-running is safe.
+The workflow needs the `DEVTO_API_KEY` repository secret.
+
 To re-check a post by hand (for example a future-dated one, once it is live),
 run it from the Actions tab: **Crosspost → Run workflow**, with `post` set to
-its path, such as `_posts/2026-09-26-eddy-currents-and-hot-metal.md`. Or
-locally:
+its path, such as `_posts/2026-09-26-eddy-currents-and-hot-metal.md`. That run
+also creates the dev.to draft if one is due. Or check liveness locally:
 
 ```bash
 ruby scripts/verify_live.rb _posts/2026-09-26-eddy-currents-and-hot-metal.md
