@@ -41,13 +41,30 @@ that bar of the home page timeline:
 
 - `Intel`, `MbientLab`, `Unit21`, `Gradle`, `Beacon`
 
-or a writing series, which gets its own page in the sidebar:
+or a writing series, which gets its own section on the Writing page:
 
 - `Gradle to the Grave`
 - `AI for the Rest of Us`
 - `Stream of Kasso-ness`
 
 CI enforces these rules on every pull request with `scripts/check_front_matter.rb`; run `ruby scripts/check_front_matter.rb` to check locally.
+
+## After merge
+
+When a deploy of `main` succeeds, the **Crosspost** workflow
+(`.github/workflows/crosspost.yml`) finds the posts that commit added and waits
+up to 10 minutes for each to be live: listed in `/data/posts.json`, returning
+HTTP 200, and present in `/feed.xml`. A post that never shows up fails the run.
+Future-dated posts and `published: false` posts are skipped.
+
+To re-check a post by hand (for example a future-dated one, once it is live),
+run it from the Actions tab: **Crosspost → Run workflow**, with `post` set to
+its path, such as `_posts/2026-09-26-eddy-currents-and-hot-metal.md`. Or
+locally:
+
+```bash
+ruby scripts/verify_live.rb _posts/2026-09-26-eddy-currents-and-hot-metal.md
+```
 
 ## Customize
 

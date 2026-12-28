@@ -1,0 +1,57 @@
+name: Crosspost
+
+# Runs after every successful deploy of main. Stage 1, "verify", finds the
+# posts the deployed commit added and waits until each is live and in the
+# feed. Later stages (dev.to draft, Share issue) will be further jobs with
+# `needs: verify`, reading `needs.verify.outputs.posts`: a JSON array of
+# {"path", "title", "date", "category", "url"}, one object per live post.
+#
+# workflow_run and workflow_dispatch only take effect once this file is on main.
+
+on:
+  workflow_run:
+    workflows: ["Deploy Jekyll site to Pages"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      post:
+        description: "Re-check one post, e.g. _posts/2026-09-26-eddy-currents-and-hot-metal.md (blank: posts added by the latest commit)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crosspost
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      posts: ${{ steps.verify.outputs.posts }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          # The parent commit too, so the script can diff against it.
+          fetch-depth: 2
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      # The input goes through an environment variable, never straight into
+      # the shell command, so a crafted value cannot run as code.
+      - name: Verify new posts are live
+        id: verify
+        env:
+          POST: ${{ inputs.post }}
+        run: ruby scripts/verify_live.rb ${POST:+"$POST"}
