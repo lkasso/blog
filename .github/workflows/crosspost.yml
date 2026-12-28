@@ -10,8 +10,12 @@ name: Crosspost
 # that is a series post with devto_tags. Output `drafts`: a JSON array of
 # {"path", "url", "devto_id", "devto_url", "status"}.
 #
-# Later stages (Share issue) will be further jobs reading these outputs, so
-# keep both shapes stable.
+# Stage 3, "share": opens a "Share: <title>" issue for each live series post,
+# with a checklist and text for LinkedIn, Bluesky, X and Substack fitted to
+# each channel's length rules. Runs even if devto failed. Output `issues`: a
+# JSON array of {"path", "url", "issue_number", "issue_url", "status"}.
+#
+# Later jobs may read any of these outputs, so keep all three shapes stable.
 #
 # workflow_run and workflow_dispatch only take effect once this file is on main.
 
@@ -89,3 +93,39 @@ jobs:
           POSTS: ${{ needs.verify.outputs.posts }}
           DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
         run: ruby scripts/devto_draft.rb
+
+  share:
+    needs: [verify, devto]
+    # always(): run even when devto failed or was skipped, as long as verify
+    # succeeded and found live posts. The issue says if a draft is missing.
+    if: >-
+      always() && needs.verify.result == 'success' &&
+      needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that writes anything to this repository.
+    permissions:
+      contents: read
+      issues: write
+    outputs:
+      issues: ${{ steps.share.outputs.issues }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Open Share issues
+        id: share
+        env:
+          POSTS: ${{ needs.verify.outputs.posts }}
+          DRAFTS: ${{ needs.devto.outputs.drafts }}
+          DEVTO_RESULT: ${{ needs.devto.result }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ruby scripts/share_issue.rb
