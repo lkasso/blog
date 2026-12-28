@@ -1,10 +1,17 @@
 name: Crosspost
 
-# Runs after every successful deploy of main. Stage 1, "verify", finds the
-# posts the deployed commit added and waits until each is live and in the
-# feed. Later stages (dev.to draft, Share issue) will be further jobs with
-# `needs: verify`, reading `needs.verify.outputs.posts`: a JSON array of
+# Runs after every successful deploy of main.
+#
+# Stage 1, "verify": finds the posts the deployed commit added and waits until
+# each is live and in the feed. Output `posts`: a JSON array of
 # {"path", "title", "date", "category", "url"}, one object per live post.
+#
+# Stage 2, "devto": creates a dev.to draft (never published) for each of those
+# that is a series post with devto_tags. Output `drafts`: a JSON array of
+# {"path", "url", "devto_id", "devto_url", "status"}.
+#
+# Later stages (Share issue) will be further jobs reading these outputs, so
+# keep both shapes stable.
 #
 # workflow_run and workflow_dispatch only take effect once this file is on main.
 
@@ -55,3 +62,30 @@ jobs:
         env:
           POST: ${{ inputs.post }}
         run: ruby scripts/verify_live.rb ${POST:+"$POST"}
+
+  devto:
+    needs: verify
+    # Skipped when verify failed or found no live posts.
+    if: needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      drafts: ${{ steps.devto.outputs.drafts }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Create dev.to drafts
+        id: devto
+        env:
+          POSTS: ${{ needs.verify.outputs.posts }}
+          DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
+        run: ruby scripts/devto_draft.rb
