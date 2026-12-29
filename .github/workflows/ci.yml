@@ -30,6 +30,9 @@ jobs:
       - name: Check post front matter
         run: ruby scripts/check_front_matter.rb
 
+      - name: Check post images
+        run: ruby scripts/check_images.rb
+
       # Same command and environment the Pages workflow deploys with, so a PR
       # that builds here is a PR that will deploy.
       - name: Build site

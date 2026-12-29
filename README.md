@@ -49,6 +49,60 @@ or a writing series, which gets its own section on the Writing page:
 
 CI enforces these rules on every pull request with `scripts/check_front_matter.rb`; run `ruby scripts/check_front_matter.rb` to check locally.
 
+## Images
+
+Put a post's images in their own folder, `assets/img/posts/<post-slug>/`, and
+before committing run:
+
+```bash
+ruby scripts/optimize_images.rb assets/img/posts/<post-slug>/
+```
+
+It converts iPhone HEIC photos to JPEG, turns photos upright, shrinks
+anything over 2000px on the long side, and removes the metadata, including the
+GPS location where a photo was taken. CI (`scripts/check_images.rb`) fails a
+pull request with an image over 1 MB or 2400px, a HEIC, or GPS data in it.
+
+**Hero image**, shown at the top of the post, in link previews and as the
+dev.to cover (not on the home page cards):
+
+```yaml
+image:
+  path: /assets/img/posts/my-post/hero.jpg
+  alt: What the photo shows
+```
+
+**An image in the text**, which opens full size on click:
+
+```markdown
+![What the photo shows](/assets/img/posts/my-post/bench.jpg)
+_An optional caption, in italics on the next line_
+```
+
+**A gallery** of square tiles, 3 per row by default or 2 with `columns=2`
+(always 2 on phones). Clicking a tile opens the photo full size, and the arrows
+step through that gallery. List the photos in the front matter, under a name:
+
+```yaml
+galleries:
+  workshop:
+    - path: /assets/img/posts/my-post/bench.jpg
+      alt: The test bench
+    - path: /assets/img/posts/my-post/scope.jpg
+      alt: Scope trace of the coil
+```
+
+then place it in the text:
+
+```liquid
+{% include gallery.html name="workshop" columns=2 %}
+```
+
+Setting `media_subpath: /assets/img/posts/my-post` in the front matter lets
+every path above be just the filename. Every image needs alt text; the front
+matter check enforces it for heroes and galleries. On dev.to a gallery becomes
+its photos one after another.
+
 ## After merge
 
 When a deploy of `main` succeeds, the **Crosspost** workflow

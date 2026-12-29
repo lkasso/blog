@@ -1,0 +1,45 @@
+{%- comment -%}
+  A grid of square photo tiles. Clicking a tile opens the photo full size in
+  the theme's lightbox (GLightbox), where the arrows step through this
+  gallery only.
+
+  Usage in a post:
+    {% include gallery.html name="workshop" %}             3 per row
+    {% include gallery.html name="workshop" columns=2 %}   2 per row
+
+  The photos come from the post's front matter:
+    galleries:
+      workshop:
+        - path: /assets/img/posts/my-post/bench.jpg
+          alt: The test bench
+        - path: scope.jpg        (relative to media_subpath, if the post sets one)
+          alt: Scope trace of the coil
+
+  The markup is wrapped in {::nomarkdown} and each tag is written `<img` +
+  newline, together, on purpose. Chirpy's refactor-content.html rewrites every
+  `<img ` (with a space) in a post and wraps each one in its own lightbox link,
+  which would nest links and drop data-gallery. kramdown would re-serialise
+  the HTML back to `<img ` without nomarkdown; nomarkdown alone would not stop
+  the rewrite. Paths are resolved here instead, with the theme's own
+  media-url.html. The site's HTML compression joins the lines afterwards.
+
+  scripts/check_front_matter.rb checks that every named gallery exists and
+  every photo has a file and an alt.
+{%- endcomment -%}
+
+{%- assign _photos = page.galleries[include.name] -%}
+{%- assign _columns = include.columns | default: 3 -%}
+
+{%- if _photos -%}
+{::nomarkdown}
+<div class="gallery gallery-{{ _columns }}">
+  {%- for _photo in _photos -%}
+    {%- capture _src -%}{% include media-url.html src=_photo.path subpath=page.media_subpath %}{%- endcapture -%}
+    <a href="{{ _src }}" class="popup img-link gallery-tile" data-gallery="{{ include.name | slugify }}">
+      <img
+        src="{{ _src }}" alt="{{ _photo.alt | xml_escape }}" loading="lazy">
+    </a>
+  {%- endfor -%}
+</div>
+{:/nomarkdown}
+{%- endif -%}
