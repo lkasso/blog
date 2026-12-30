@@ -196,16 +196,17 @@ def fit(text, max, &measure)
   words.empty? ? "" : "#{words.join(' ').sub(/[[:punct:]]+\z/, '')}…"
 end
 
-# Builds "head\n\nbody\n\ntail", shortening only `body` to fit, then appends
-# hashtags while they still fit.
-def compose(head, body, tail, hashtags, max, &measure)
+# Builds "head\n\nbody\n\ntail" (a nil head is left out), shortening only
+# `body` to fit, then appends hashtags, after `tag_separator`, while they
+# still fit.
+def compose(head, body, tail, hashtags, max, tag_separator: "\n\n", &measure)
   frame = ->(b) { [head, b, tail].reject { |part| part.to_s.empty? }.join("\n\n") }
   # Measured on the whole composed text, separators included.
   body = fit(body, max) { |b| measure.call(frame.call(b)) }
   text = frame.call(body)
   tags = hashtags.dup
   while tags.any?
-    with_tags = "#{text}\n\n#{tags.join(' ')}"
+    with_tags = "#{text}#{tag_separator}#{tags.join(' ')}"
     return with_tags if measure.call(with_tags) <= max
 
     tags.pop
@@ -231,11 +232,12 @@ def channel_texts(post, data)
       count: ->(t) { "#{plain_length(t)} / #{LINKEDIN_LIMIT} characters (limit unverified)" }
     },
     "Bluesky" => {
-      text: compose(title, description, url, tags.first(2), BLUESKY_LIMIT) { |t| bluesky_length(t) },
+      # X and Bluesky: no title, and the hashtags follow the link on its line.
+      text: compose(nil, description, url, tags.first(2), BLUESKY_LIMIT, tag_separator: " ") { |t| bluesky_length(t) },
       count: ->(t) { "#{bluesky_length(t)} / #{BLUESKY_LIMIT} graphemes (link counted in full)" }
     },
     "X" => {
-      text: compose(title, description, url, tags.first(2), X_LIMIT) { |t| x_length(t) },
+      text: compose(nil, description, url, tags.first(2), X_LIMIT, tag_separator: " ") { |t| x_length(t) },
       count: ->(t) { "#{x_length(t)} / #{X_LIMIT} weighted characters (link counts as #{X_URL_LENGTH})" }
     },
     "Substack Note" => {
