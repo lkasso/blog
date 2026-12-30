@@ -27,6 +27,10 @@
 # already linked from one of them (compared by the expanded URL, since X
 # shortens links to t.co), so a re-run never posts twice.
 #
+# A refresh token lasts 6 months and is replaced on every use, so it only
+# expires after 6 months without a run. --refresh-only logs in, saves the new
+# token and posts nothing; the "X login refresh" workflow runs it monthly.
+#
 # Cost under X's pay-per-use pricing (docs.x.com, checked 2026-12-30): a post
 # with a URL is $0.20; the duplicate check reads your account ($0.01) and up
 # to 10 of your own posts ($0.001 each).
@@ -54,10 +58,11 @@ require_relative "share_text"
 # _tabs/writing.md.
 SERIES = ["Gradle to the Grave", "AI for the Rest of Us", "Stream of Kasso-ness"].freeze
 
-options = { dry_run: false, api_base: "https://api.x.com" }
+options = { dry_run: false, refresh_only: false, api_base: "https://api.x.com" }
 OptionParser.new do |o|
   o.banner = "Usage: POSTS='[...]' X_CLIENT_ID=... X_CLIENT_SECRET=... X_REFRESH_TOKEN=... ruby scripts/x_post.rb [options]"
   o.on("--dry-run", "Print the posts that would be made; call nothing") { options[:dry_run] = true }
+  o.on("--refresh-only", "Only refresh the login and save a rotated refresh token; post nothing") { options[:refresh_only] = true }
   o.on("--api-base URL", String) { |v| options[:api_base] = v.chomp("/") }
 end.parse!
 
@@ -169,6 +174,47 @@ class XApi
   end
 end
 
+# Trades X_REFRESH_TOKEN for an access token and hands any rotated refresh
+# token to the workflow's save step. Returns an XApi ready to call; exits 1
+# on missing credentials or a failed refresh.
+def logged_in_x(api_base)
+  client_id = ENV["X_CLIENT_ID"].to_s
+  client_secret = ENV["X_CLIENT_SECRET"].to_s
+  refresh_token = ENV["X_REFRESH_TOKEN"].to_s
+  if [client_id, client_secret, refresh_token].any?(&:empty?)
+    puts "::error::X_CLIENT_ID, X_CLIENT_SECRET and X_REFRESH_TOKEN must all be set"
+    write_output([])
+    exit 1
+  end
+
+  x = XApi.new(api_base)
+  token = x.refresh(client_id, client_secret, refresh_token)
+  rotated = token["refresh_token"]
+  if rotated.is_a?(String) && !rotated.empty? && rotated != refresh_token
+    puts "::add-mask::#{rotated}"
+    out = ENV["X_REFRESH_TOKEN_OUT"].to_s
+    if out.empty?
+      puts "::warning::X issued a new refresh token and X_REFRESH_TOKEN_OUT is not set, so it was not saved"
+    else
+      File.write(out, rotated, perm: 0o600)
+      puts "X issued a new refresh token; it will be saved to the X_REFRESH_TOKEN secret"
+    end
+  end
+  puts "::add-mask::#{token['access_token']}"
+  x.access_token = token["access_token"]
+  x
+rescue XApi::Error => e
+  puts "::error::#{escape_data(e.message)}"
+  write_output([])
+  exit 1
+end
+
+if options[:refresh_only]
+  logged_in_x(options[:api_base])
+  puts "X login refreshed"
+  exit 0
+end
+
 posts = JSON.parse(ENV.fetch("POSTS", "[]"))
 
 candidates = []
@@ -197,31 +243,8 @@ if options[:dry_run]
   exit 0
 end
 
-client_id = ENV["X_CLIENT_ID"].to_s
-client_secret = ENV["X_CLIENT_SECRET"].to_s
-refresh_token = ENV["X_REFRESH_TOKEN"].to_s
-if [client_id, client_secret, refresh_token].any?(&:empty?)
-  puts "::error::X_CLIENT_ID, X_CLIENT_SECRET and X_REFRESH_TOKEN must all be set"
-  write_output([])
-  exit 1
-end
-
-x = XApi.new(options[:api_base])
+x = logged_in_x(options[:api_base])
 begin
-  token = x.refresh(client_id, client_secret, refresh_token)
-  rotated = token["refresh_token"]
-  if rotated.is_a?(String) && !rotated.empty? && rotated != refresh_token
-    puts "::add-mask::#{rotated}"
-    out = ENV["X_REFRESH_TOKEN_OUT"].to_s
-    if out.empty?
-      puts "::warning::X issued a new refresh token and X_REFRESH_TOKEN_OUT is not set, so it was not saved"
-    else
-      File.write(out, rotated, perm: 0o600)
-      puts "X issued a new refresh token; it will be saved to the X_REFRESH_TOKEN secret"
-    end
-  end
-  puts "::add-mask::#{token['access_token']}"
-  x.access_token = token["access_token"]
   user = x.me
   existing = x.recent_by_link(user["id"])
 rescue XApi::Error => e

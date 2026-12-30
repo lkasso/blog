@@ -200,8 +200,11 @@ class Bluesky
             body: { "repo" => @did, "collection" => "app.bsky.feed.post", "record" => record })
   end
 
+  # Built from the DID, not the handle: BLUESKY_HANDLE is a secret, and
+  # GitHub drops a job's whole output when any value contains one, which
+  # would leave the Share issue without the link. bsky.app accepts either.
   def web_url(at_uri)
-    "https://bsky.app/profile/#{@handle}/post/#{at_uri.split('/').last}"
+    "https://bsky.app/profile/#{@did}/post/#{at_uri.split('/').last}"
   end
 end
 

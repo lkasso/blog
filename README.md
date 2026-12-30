@@ -137,6 +137,11 @@ with that token. To get the first three, or to log in again when the X step repo
 refreshing failed, run `ruby scripts/x_auth.rb` in your own terminal: it
 opens X's approval page and saves them as secrets without printing them.
 
+The refresh token lasts 6 months and X replaces it on every use, so the
+**X login refresh** workflow logs in on the 1st of each month, posts nothing,
+and saves the replacement. If that monthly run fails, the X login is broken:
+run `ruby scripts/x_auth.rb` again.
+
 Every live **series** post also gets a **Share issue** in this repository,
 "Share: <title>". It has a checklist (the dev.to draft if there is one, a
 Substack post, LinkedIn, Bluesky, X, Substack Note) and copy-ready text for
