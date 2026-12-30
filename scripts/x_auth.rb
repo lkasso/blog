@@ -7,13 +7,13 @@
 #
 # It asks for the app's OAuth 2.0 Client ID and Client Secret (typed input is
 # hidden), opens X's approval page in your browser, catches the redirect on
-# http://127.0.0.1:8765/callback, trades the code for tokens, and saves
+# http://127.0.0.1:8976/callback, trades the code for tokens, and saves
 # X_CLIENT_ID, X_CLIENT_SECRET and X_REFRESH_TOKEN as repository secrets with
 # `gh secret set`. No secret is printed. Needs the gh CLI, logged in with
 # access to this repository.
 #
 # The app's callback URL in console.x.com must be exactly
-# http://127.0.0.1:8765/callback. Scopes requested: tweet.read tweet.write
+# http://127.0.0.1:8976/callback. Scopes requested: tweet.read tweet.write
 # users.read offline.access (offline.access is what yields a refresh token).
 #
 # Run it again whenever the X step reports that refreshing the token failed.
@@ -28,7 +28,9 @@ require "securerandom"
 require "socket"
 require "uri"
 
-PORT = 8765
+# Override with X_AUTH_PORT if something else already listens here; the
+# callback URL in console.x.com must use the same port.
+PORT = Integer(ENV.fetch("X_AUTH_PORT", "8976"))
 REDIRECT = "http://127.0.0.1:#{PORT}/callback"
 SCOPES = "tweet.read tweet.write users.read offline.access"
 AUTHORIZE = "https://x.com/i/oauth2/authorize"
@@ -49,6 +51,13 @@ end
 
 abort "The gh CLI is required (https://cli.github.com)" unless system("gh", "--version", out: File::NULL)
 
+# Bound first, so a busy port fails before you type anything.
+begin
+  server = TCPServer.new("127.0.0.1", PORT)
+rescue Errno::EADDRINUSE
+  abort "Port #{PORT} is in use. Pick a free one with X_AUTH_PORT=NNNN, and set the app's callback URL to http://127.0.0.1:NNNN/callback to match."
+end
+
 client_id = ask("OAuth 2.0 Client ID: ")
 client_secret = ask("OAuth 2.0 Client Secret (hidden): ", secret: true)
 abort "Both are required" if client_id.empty? || client_secret.empty?
@@ -61,7 +70,6 @@ url = "#{AUTHORIZE}?#{URI.encode_www_form(
   'scope' => SCOPES, 'state' => state, 'code_challenge' => challenge, 'code_challenge_method' => 'S256'
 ).gsub('+', '%20')}"
 
-server = TCPServer.new("127.0.0.1", PORT)
 puts "Opening X in your browser. Sign in as the account that should post, then approve."
 puts "If no browser opens, visit:\n#{url}"
 system("open", url) || system("xdg-open", url, err: File::NULL)
