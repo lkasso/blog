@@ -133,8 +133,9 @@ console.x.com. Secrets: `X_CLIENT_ID` and `X_CLIENT_SECRET` (the app's OAuth
 tweet.write users.read offline.access`), and `X_SECRET_WRITER`, a fine-grained
 GitHub token for this repository with only **Secrets: read and write**. X may
 replace the refresh token on every use, and the workflow saves the new one
-with that token. If the X step ever reports that refreshing failed, issue a
-new refresh token and update `X_REFRESH_TOKEN`.
+with that token. To get the first three, or to log in again when the X step reports that
+refreshing failed, run `ruby scripts/x_auth.rb` in your own terminal: it
+opens X's approval page and saves them as secrets without printing them.
 
 Every live **series** post also gets a **Share issue** in this repository,
 "Share: <title>". It has a checklist (the dev.to draft if there is one, a
