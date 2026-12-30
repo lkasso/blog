@@ -18,9 +18,9 @@ name: Crosspost
 # Stage 2c, "x", beside devto and bluesky: posts each live series post to X,
 # publicly and right away. Skips a post whose URL is among your last 10 posts.
 # X's OAuth 2.0 refresh token may rotate on every use, so a second step saves
-# the new one as the X_REFRESH_TOKEN secret, using X_SECRET_WRITER (a
-# fine-grained token for this repo with Secrets: write), even when the post
-# failed. Output `x`: a JSON array of {"path", "url", "x_id", "x_url", "status"}.
+# the new one as the X_REFRESH_TOKEN secret of the crosspost environment,
+# using X_SECRET_WRITER (a fine-grained token for this repo with Secrets and
+# Environments: read and write), even when the post failed. Output `x`: a JSON array of {"path", "url", "x_id", "x_url", "status"}.
 #
 # Stage 3, "share": opens a "Share: <title>" issue for each live series post,
 # with a checklist and text for LinkedIn, Bluesky, X and Substack fitted to
@@ -33,6 +33,9 @@ name: Crosspost
 # A manual run with `post` set posts that post to Bluesky and X if it never was.
 #
 # workflow_run and workflow_dispatch only take effect once this file is on main.
+#
+# devto, bluesky and x run in the "crosspost" environment, which holds every
+# secret this workflow uses and is limited to the main branch.
 
 on:
   workflow_run:
@@ -63,14 +66,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
           # The parent commit too, so the script can diff against it.
           fetch-depth: 2
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.3"
 
@@ -88,17 +92,21 @@ jobs:
     if: needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Secrets live in the crosspost environment, which only main can use, so
+    # a workflow pushed on any other branch can't read them.
+    environment: crosspost
     outputs:
       drafts: ${{ steps.devto.outputs.drafts }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.3"
 
@@ -115,17 +123,21 @@ jobs:
     if: needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Secrets live in the crosspost environment, which only main can use, so
+    # a workflow pushed on any other branch can't read them.
+    environment: crosspost
     outputs:
       bluesky: ${{ steps.bluesky.outputs.bluesky }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.3"
 
@@ -143,17 +155,21 @@ jobs:
     if: needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Secrets live in the crosspost environment, which only main can use, so
+    # a workflow pushed on any other branch can't read them.
+    environment: crosspost
     outputs:
       x: ${{ steps.x.outputs.x }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.3"
 
@@ -184,7 +200,7 @@ jobs:
             rm -f "$TOKEN_FILE"
             exit 1
           fi
-          gh secret set X_REFRESH_TOKEN --repo "$GITHUB_REPOSITORY" < "$TOKEN_FILE"
+          gh secret set X_REFRESH_TOKEN --env crosspost --repo "$GITHUB_REPOSITORY" < "$TOKEN_FILE"
           rm -f "$TOKEN_FILE"
           echo "Saved the new X refresh token"
 
@@ -206,12 +222,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b # v1.353.0
         with:
           ruby-version: "3.3"
 

@@ -116,7 +116,9 @@ published: same title, description and tags, the live URL as its canonical URL,
 and the series as its dev.to series. Era posts and posts without `devto_tags`
 are not cross-posted. Publish the draft yourself on dev.to. A post that already
 has a dev.to article with that canonical URL is skipped, so re-running is safe.
-The workflow needs the `DEVTO_API_KEY` repository secret.
+The workflow needs the `DEVTO_API_KEY` secret. All crosspost secrets live in
+the **`crosspost` environment** (Settings → Environments), which only `main`
+can use, not in repository secrets.
 
 Every live **series** post is also **posted to Bluesky**, publicly and right
 away: the description, then the link and up to two `devto_tags` as hashtags,
@@ -131,7 +133,8 @@ X charges per request: about $0.20 a post, from prepaid credits bought at
 console.x.com. Secrets: `X_CLIENT_ID` and `X_CLIENT_SECRET` (the app's OAuth
 2.0 client), `X_REFRESH_TOKEN` (issued with the scopes `tweet.read
 tweet.write users.read offline.access`), and `X_SECRET_WRITER`, a fine-grained
-GitHub token for this repository with only **Secrets: read and write**. X may
+GitHub token for this repository with only **Secrets** and **Environments:
+read and write**. X may
 replace the refresh token on every use, and the workflow saves the new one
 with that token. To get the first three, or to log in again when the X step reports that
 refreshing failed, run `ruby scripts/x_auth.rb` in your own terminal: it

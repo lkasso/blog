@@ -116,6 +116,8 @@ defaults:
 # Exclude dev files
 exclude:
   - README.md
+  # Crosspost scripts: repo tooling, not site content.
+  - scripts
   - Gemfile
   - Gemfile.lock
   - node_modules
