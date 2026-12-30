@@ -56,7 +56,6 @@ I had opinions and feedback.
 The glasses box was too small, so I asked for a bigger one.
 The edges were sharp, so I asked for chamfers (a chamfer is an edge with its corner cut off, and it is the difference between a tray and a tray that hurts you in the dark).
 I adjusted the prompt a little to get the rest to my liking.
-Start to finish, the design took 43 minutes.
 
 ![The finished 3D model, with the phone, cream, bottles and jar shown in place](/assets/img/posts/nobody-wants-to-open-autodesk/model.jpg){: w="1134" h="769" }
 _Version six. The gap in the back left corner is for the charger's cable._
