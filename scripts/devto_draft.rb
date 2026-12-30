@@ -14,8 +14,10 @@
 # Each draft gets the post's title, description, devto_tags, its live URL as
 # canonical_url, the series name as the dev.to series, and its image (as an
 # absolute URL) as main_image. The body is the post's Markdown with the front
-# matter removed, the era-card <div> wrappers removed, and site-relative links
-# and images made absolute.
+# matter removed, the era-card <div> wrappers removed, each photo gallery
+# ({% include gallery.html %}) turned into a plain list of images, kramdown
+# attribute lists such as {: w="1600" h="1200" } removed, and site-relative
+# links and images made absolute (images under media_subpath, if set).
 #
 # Before creating anything it lists your dev.to articles, drafts included, and
 # skips any post whose URL is already some article's canonical_url, so a re-run
@@ -89,7 +91,39 @@ def split_post(path)
   [data, lines[(close + 2)..].join]
 end
 
-def dev_to_body(body, site)
+GALLERY_INCLUDE = /\{%-?\s*include\s+gallery\.html\b(.*?)-?%\}/m
+# Chirpy's image sizing and placement, {: w="800" h="600" .left }, which dev.to
+# would print as text. Only right after an image or link, or on a line of its
+# own, so a Ruby hash like {:a => 1} in a code block is left alone.
+IAL = /(?<=\))[ \t]*\{:[^}\n]*\}|^[ \t]*\{:[^}\n]*\}[ \t]*$/
+
+# dev.to can't show the tile grid, so a gallery becomes its photos, one after
+# another, each with its alt text.
+def gallery_markdown(args, galleries, subpath)
+  name = args[/\bname\s*=\s*["']([^"']*)["']/, 1]
+  photos = galleries.is_a?(Hash) ? galleries[name] : nil
+  return "" unless photos.is_a?(Array)
+
+  photos.filter_map do |photo|
+    next unless photo.is_a?(Hash) && photo["path"].is_a?(String)
+
+    "![#{photo['alt']}](#{media_path(photo['path'], subpath)})"
+  end.join("\n\n")
+end
+
+# A media path as Chirpy serves it: under the post's media_subpath unless it
+# is a URL. Site-relative, starting with /.
+def media_path(path, subpath)
+  return path if path.match?(%r{\A[a-z]+://}i)
+
+  "/#{[subpath, path].compact.join('/')}".squeeze("/")
+end
+
+def dev_to_body(body, site, galleries = nil, subpath = nil)
+  body = body.gsub(GALLERY_INCLUDE) { gallery_markdown(Regexp.last_match(1), galleries, subpath) }
+  # Relative Markdown images are under media_subpath, as Chirpy renders them.
+  body = body.gsub(%r{(!\[[^\]]*\]\()(?![a-z]+://|/)}i) { "#{Regexp.last_match(1)}#{media_path('', subpath).chomp('/')}/" } if subpath
+  body = body.gsub(IAL, "")
   depth = 0
   kept = body.lines.reject do |line|
     text = line.chomp
@@ -199,18 +233,19 @@ posts.each do |post|
 
   uri = URI(post["url"])
   site = "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless [80, 443].include?(uri.port)}"
+  subpath = data["media_subpath"].is_a?(String) ? data["media_subpath"] : nil
   image = data["image"].is_a?(Hash) ? data["image"]["path"] : nil
 
   article = {
     "title" => post["title"],
-    "body_markdown" => dev_to_body(body, site),
+    "body_markdown" => dev_to_body(body, site, data["galleries"], subpath),
     "published" => false,
     "description" => data["description"].to_s,
     "tags" => tags.join(","),
     "canonical_url" => post["url"],
     "series" => post["category"]
   }
-  article["main_image"] = absolute(image, site) if image.is_a?(String) && !image.empty?
+  article["main_image"] = absolute(media_path(image, subpath), site) if image.is_a?(String) && !image.empty?
   candidates << { "post" => post, "article" => article }
 end
 
