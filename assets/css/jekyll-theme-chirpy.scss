@@ -129,6 +129,75 @@
   }
 }
 
+/*
+ * Post hero images show at the top of the post, in link previews and as the
+ * dev.to cover, but not as thumbnails on the home page cards: with only some
+ * posts carrying one, the list looked uneven. Hides the image column the
+ * forked _layouts/home.html prints and lets the text take the full width.
+ * Delete both rules to bring the thumbnails back.
+ */
+#post-list .post-preview > .col-md-5 {
+  display: none;
+}
+
+#post-list .post-preview > .col-md-7 {
+  flex: 0 0 100%;
+  max-width: 100%;
+}
+
+/*
+ * Photo galleries from _includes/gallery.html: square tiles cropped from the
+ * centre, 3 or 2 per row (2 on phones either way). Nothing moves; a click
+ * opens the full photo in the theme's lightbox.
+ */
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.375rem;
+  margin: 1.5rem 0;
+
+  &.gallery-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 576px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  a.gallery-tile {
+    display: block;
+    aspect-ratio: 1 / 1;
+    margin: 0;
+    overflow: hidden;
+    border-radius: 0.375rem;
+    background: var(--img-bg, rgba(127, 127, 127, 0.15));
+  }
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.2s ease;
+  }
+
+  .gallery-tile:hover img,
+  .gallery-tile:focus-visible img {
+    transform: scale(1.03);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
+
+    .gallery-tile:hover img,
+    .gallery-tile:focus-visible img {
+      transform: none;
+    }
+  }
+}
+
 /* The filter hides cards with the `hidden` attribute; Bootstrap's .card sets
    display, which would otherwise win over the attribute's UA style. */
 #post-list > .card-wrapper[hidden] {

@@ -20,8 +20,12 @@ CATEGORIES = [
 ].freeze
 
 DESCRIPTION_MAX = 160
-KNOWN_KEYS = %w[title date description categories tags image devto_tags permalink media_subpath].freeze
+KNOWN_KEYS = %w[title date description categories tags image galleries devto_tags permalink media_subpath].freeze
 IMAGE_KEYS = %w[path alt lqip no_bg].freeze
+PHOTO_KEYS = %w[path alt].freeze
+GALLERY_NAME = /\A[a-z0-9][a-z0-9-]*\z/
+# {% include gallery.html name="workshop" columns=2 %}, with ' or " and any spacing.
+GALLERY_INCLUDE = /\{%-?\s*include\s+gallery\.html\b(.*?)-?%\}/m
 FILENAME = /\A(\d{4}-\d{2}-\d{2})-([a-z0-9-]+)\.md\z/
 PLAIN_DATE = "date must be a plain YYYY-MM-DD date, without a time"
 
@@ -54,6 +58,10 @@ class PostCheck
     @problems << [:warning, line_of(key), message]
   end
 
+  def error_at(line, message)
+    @problems << [:error, line, message]
+  end
+
   # The file line of a top-level key, so the annotation lands on it; else line 1.
   def line_of(key)
     return 1 unless key && @front
@@ -81,6 +89,8 @@ class PostCheck
       error("front matter must open and close with --- lines")
       return nil
     end
+    @body_start = close + 2 # file line number of the first body line
+    @body = lines[(close + 1)..]
     @front = lines[1...close]
   end
 
@@ -111,6 +121,8 @@ class PostCheck
     check_categories(data["categories"])
     error("tags are not used on this site; remove tags:", "tags") if data.key?("tags")
     check_image(data["image"], data["media_subpath"]) if data.key?("image")
+    check_galleries(data["galleries"], data["media_subpath"]) if data.key?("galleries")
+    check_gallery_includes(data["galleries"])
     check_devto_tags(data["devto_tags"]) if data.key?("devto_tags")
     check_permalink(data["permalink"]) if data.key?("permalink")
     if data.key?("media_subpath") && !data["media_subpath"].is_a?(String)
@@ -179,8 +191,72 @@ class PostCheck
     return error("image needs a path", "image") unless text?(path)
     return if path.include?(":") # a full URL: Chirpy uses it as it is
 
-    file = [subpath.is_a?(String) ? subpath : nil, path].compact.join("/").squeeze("/").delete_prefix("/")
+    file = media_file(path, subpath)
     error("image path #{path} not found (looked for #{file})", "image") unless File.file?(File.join(ROOT, file))
+  end
+
+  def media_file(path, subpath)
+    [subpath.is_a?(String) ? subpath : nil, path].compact.join("/").squeeze("/").delete_prefix("/")
+  end
+
+  # galleries: { name: [ {path:, alt:}, ... ] }, rendered by _includes/gallery.html.
+  # Paths resolve like image: (and like Chirpy's media-url.html), but must be
+  # files in the repo: the lightbox opens the same file, so no URLs.
+  def check_galleries(value, subpath)
+    unless value.is_a?(Hash) && !value.empty?
+      return error("galleries must be a mapping of gallery names to lists of photos", "galleries")
+    end
+
+    value.each do |name, photos|
+      unless name.is_a?(String) && name.match?(GALLERY_NAME)
+        error("gallery name #{name.inspect} must be lowercase letters, digits and hyphens", "galleries")
+        next
+      end
+      unless photos.is_a?(Array) && !photos.empty?
+        error("gallery #{name} must be a list of photos, each with path: and alt:", "galleries")
+        next
+      end
+
+      photos.each_with_index do |photo, i|
+        label = "gallery #{name}, photo #{i + 1}"
+        unless photo.is_a?(Hash)
+          error("#{label} must be a mapping with path: and alt:", "galleries")
+          next
+        end
+        (photo.keys - PHOTO_KEYS).each { |key| warning("#{label}: unknown key #{key}", "galleries") }
+        error("#{label} needs a non-empty alt", "galleries") unless text?(photo["alt"])
+        path = photo["path"]
+        next error("#{label} needs a path", "galleries") unless text?(path)
+        next error("#{label}: path must be a file in the repo, not a URL", "galleries") if path.include?(":")
+
+        file = media_file(path, subpath)
+        error("#{label}: #{path} not found (looked for #{file})", "galleries") unless File.file?(File.join(ROOT, file))
+      end
+    end
+  end
+
+  # Every {% include gallery.html %} must name a gallery the front matter
+  # defines (the include renders nothing otherwise), with columns 2 or 3.
+  # A defined gallery that is never placed is a warning.
+  def check_gallery_includes(galleries)
+    defined = galleries.is_a?(Hash) ? galleries.keys.select { |k| k.is_a?(String) && k.match?(GALLERY_NAME) } : []
+    used = []
+    @body.each_with_index do |line, i|
+      line.scan(GALLERY_INCLUDE) do |(args)|
+        at = @body_start + i
+        name = args[/\bname\s*=\s*["']([^"']*)["']/, 1]
+        columns = args[/\bcolumns\s*=\s*["']?([^"'\s%]+)/, 1]
+        if name.nil?
+          error_at(at, 'gallery include needs a name: {% include gallery.html name="..." %}')
+        elsif !defined.include?(name)
+          error_at(at, "gallery #{name} is not defined under galleries: in the front matter")
+        else
+          used << name
+        end
+        error_at(at, "gallery columns must be 2 or 3, not #{columns}") if columns && !%w[2 3].include?(columns)
+      end
+    end
+    (defined - used).each { |name| warning("gallery #{name} is defined but never placed with {% include gallery.html %}", "galleries") }
   end
 
   def check_devto_tags(value)
