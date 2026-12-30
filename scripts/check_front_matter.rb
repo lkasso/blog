@@ -20,7 +20,7 @@ CATEGORIES = [
 ].freeze
 
 DESCRIPTION_MAX = 160
-KNOWN_KEYS = %w[title date description categories tags image galleries devto_tags permalink media_subpath].freeze
+KNOWN_KEYS = %w[title date description categories tags image galleries devto_tags permalink redirect_from media_subpath].freeze
 IMAGE_KEYS = %w[path alt lqip no_bg].freeze
 PHOTO_KEYS = %w[path alt].freeze
 GALLERY_NAME = /\A[a-z0-9][a-z0-9-]*\z/
