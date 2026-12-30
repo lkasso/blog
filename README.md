@@ -118,17 +118,25 @@ are not cross-posted. Publish the draft yourself on dev.to. A post that already
 has a dev.to article with that canonical URL is skipped, so re-running is safe.
 The workflow needs the `DEVTO_API_KEY` repository secret.
 
+Every live **series** post is also **posted to Bluesky**, publicly and right
+away: the description, then the link and up to two `devto_tags` as hashtags,
+with a link card showing the title, description and hero image. A post whose
+URL is already on your Bluesky is skipped, so re-running is safe. This needs
+the `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` repository secrets (an app
+password from Bluesky's settings, never the account password).
+
 Every live **series** post also gets a **Share issue** in this repository,
-"Share: <title>". It has a checklist (the dev.to draft if there is one,
-LinkedIn, Bluesky, X, Substack Note) and copy-ready text for each channel,
-fitted to its length limit, with the count shown. Nothing is posted for you.
+"Share: <title>". It has a checklist (the dev.to draft if there is one, a
+Substack post, LinkedIn, Bluesky, X, Substack Note) and copy-ready text for
+each channel, fitted to its length limit, with the count shown. Bluesky is
+ticked off with a link when it was posted. Nothing else is posted for you.
 Close the issue once it is shared. Re-runs never open a second issue for the
 same post, even if the first is closed.
 
 To re-check a post by hand (for example a future-dated one, once it is live),
 run it from the Actions tab: **Crosspost → Run workflow**, with `post` set to
 its path, such as `_posts/2026-09-26-eddy-currents-and-hot-metal.md`. That run
-also creates the dev.to draft and Share issue if they are due. Or check liveness locally:
+also creates the dev.to draft, Bluesky post and Share issue if they are due. Or check liveness locally:
 
 ```bash
 ruby scripts/verify_live.rb _posts/2026-09-26-eddy-currents-and-hot-metal.md

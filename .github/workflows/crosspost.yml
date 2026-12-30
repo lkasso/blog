@@ -10,12 +10,20 @@ name: Crosspost
 # that is a series post with devto_tags. Output `drafts`: a JSON array of
 # {"path", "url", "devto_id", "devto_url", "status"}.
 #
+# Stage 2b, "bluesky", beside devto: posts each live series post to Bluesky,
+# publicly and right away, with a link card. Skips a post whose URL it already
+# posted. Output `bluesky`: a JSON array of
+# {"path", "url", "bluesky_uri", "bluesky_url", "status"}.
+#
 # Stage 3, "share": opens a "Share: <title>" issue for each live series post,
 # with a checklist and text for LinkedIn, Bluesky, X and Substack fitted to
-# each channel's length rules. Runs even if devto failed. Output `issues`: a
+# each channel's length rules. Runs even if devto or bluesky failed, and ticks
+# off Bluesky when it was posted. Output `issues`: a
 # JSON array of {"path", "url", "issue_number", "issue_url", "status"}.
 #
-# Later jobs may read any of these outputs, so keep all three shapes stable.
+# Later jobs may read any of these outputs, so keep all four shapes stable.
+#
+# A manual run with `post` set posts that post to Bluesky if it never was.
 #
 # workflow_run and workflow_dispatch only take effect once this file is on main.
 
@@ -94,9 +102,37 @@ jobs:
           DEVTO_API_KEY: ${{ secrets.DEVTO_API_KEY }}
         run: ruby scripts/devto_draft.rb
 
+  bluesky:
+    needs: verify
+    # Skipped when verify failed or found no live posts.
+    if: needs.verify.outputs.posts != '' && needs.verify.outputs.posts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      bluesky: ${{ steps.bluesky.outputs.bluesky }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Setup Ruby
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.3"
+
+      - name: Post to Bluesky
+        id: bluesky
+        env:
+          POSTS: ${{ needs.verify.outputs.posts }}
+          BLUESKY_HANDLE: ${{ secrets.BLUESKY_HANDLE }}
+          BLUESKY_APP_PASSWORD: ${{ secrets.BLUESKY_APP_PASSWORD }}
+        run: ruby scripts/bluesky_post.rb
+
   share:
-    needs: [verify, devto]
-    # always(): run even when devto failed or was skipped, as long as verify
+    needs: [verify, devto, bluesky]
+    # always(): run even when devto or bluesky failed or was skipped, as long as verify
     # succeeded and found live posts. The issue says if a draft is missing.
     if: >-
       always() && needs.verify.result == 'success' &&
@@ -127,5 +163,7 @@ jobs:
           POSTS: ${{ needs.verify.outputs.posts }}
           DRAFTS: ${{ needs.devto.outputs.drafts }}
           DEVTO_RESULT: ${{ needs.devto.result }}
+          BLUESKY: ${{ needs.bluesky.outputs.bluesky }}
+          BLUESKY_RESULT: ${{ needs.bluesky.result }}
           GITHUB_TOKEN: ${{ github.token }}
         run: ruby scripts/share_issue.rb

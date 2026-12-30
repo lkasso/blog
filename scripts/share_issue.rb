@@ -7,12 +7,15 @@
 # posted anywhere; the issue is a reminder with the text ready. Ruby standard
 # library only.
 #
-#   POSTS='[...]' DRAFTS='[...]' GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo \
+#   POSTS='[...]' DRAFTS='[...]' BLUESKY='[...]' GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo \
 #     ruby scripts/share_issue.rb [--dry-run] [--api-base URL]
 #
 # POSTS is verify's `posts` output; DRAFTS is devto's `drafts` output (may be
 # empty or missing when that job was skipped or failed). DEVTO_RESULT is the
-# devto job's result, so a failed draft is called out in the issue.
+# devto job's result, so a failed draft is called out in the issue. BLUESKY
+# and BLUESKY_RESULT are the same for the bluesky job: a post it made is
+# ticked off with its link; when it failed, the Bluesky text is left to post
+# by hand.
 #
 # The Substack post section is the post converted the same way as the dev.to
 # body (scripts/crosspost_markdown.rb), rendered in the issue so it can be
@@ -43,25 +46,13 @@ require "uri"
 require "yaml"
 
 require_relative "crosspost_markdown"
+require_relative "share_text"
 
 # Must match scripts/devto_draft.rb, scripts/check_front_matter.rb,
 # index.html and _tabs/writing.md.
 SERIES = ["Gradle to the Grave", "AI for the Rest of Us", "Stream of Kasso-ness"].freeze
 
 MARKER = "crosspost-share"
-
-# Limits. X and Bluesky are from the platforms' own sources: X's
-# twitter-text config v3 (280 weighted, every URL counts 23, characters
-# outside the Latin/punctuation ranges count double) and Bluesky's
-# app.bsky.feed.post lexicon (300 graphemes). LinkedIn and Substack Notes
-# publish no limit we could verify; the templates stay far under 3000 for
-# LinkedIn and under a self-imposed 300 for a Note.
-X_LIMIT = 280
-X_URL_LENGTH = 23
-X_LIGHT_RANGES = [0..4351, 8192..8205, 8208..8223, 8242..8247].freeze
-BLUESKY_LIMIT = 300
-LINKEDIN_LIMIT = 3000 # unverified
-SUBSTACK_LIMIT = 300  # self-imposed
 
 options = { dry_run: false, api_base: "https://api.github.com" }
 OptionParser.new do |o|
@@ -163,109 +154,34 @@ def substack_section(post, data, body)
   end
 end
 
-# ---- Length counting -------------------------------------------------------
-
-URL_PATTERN = %r{https?://\S+}
-
-def x_length(text)
-  urls = text.scan(URL_PATTERN).size
-  rest = text.gsub(URL_PATTERN, "")
-  weight = rest.grapheme_clusters.sum do |g|
-    X_LIGHT_RANGES.any? { |r| r.cover?(g.ord) } && g.length == 1 ? 1 : 2
-  end
-  weight + (urls * X_URL_LENGTH)
-end
-
-# Counted with the URL at full length, which is never shorter than what the
-# Bluesky app counts.
-def bluesky_length(text)
-  text.grapheme_clusters.size
-end
-
-def plain_length(text)
-  text.grapheme_clusters.size
-end
-
-# Shortens text, at a word boundary and with an ellipsis, until `measure`
-# (which may measure it inside a larger frame) is at most `max`.
-def fit(text, max, &measure)
-  return text if measure.call(text) <= max
-
-  words = text.split(" ")
-  words.pop while words.any? && measure.call("#{words.join(' ')}…") > max
-  words.empty? ? "" : "#{words.join(' ').sub(/[[:punct:]]+\z/, '')}…"
-end
-
-# Builds "head\n\nbody\n\ntail" (a nil head is left out), shortening only
-# `body` to fit, then appends hashtags, after `tag_separator`, while they
-# still fit.
-def compose(head, body, tail, hashtags, max, tag_separator: "\n\n", &measure)
-  frame = ->(b) { [head, b, tail].reject { |part| part.to_s.empty? }.join("\n\n") }
-  # Measured on the whole composed text, separators included.
-  body = fit(body, max) { |b| measure.call(frame.call(b)) }
-  text = frame.call(body)
-  tags = hashtags.dup
-  while tags.any?
-    with_tags = "#{text}#{tag_separator}#{tags.join(' ')}"
-    return with_tags if measure.call(with_tags) <= max
-
-    tags.pop
-  end
-  text
-end
-
-def hashtags(tags)
-  Array(tags).map { |t| "##{t}" }
-end
-
-def channel_texts(post, data)
-  title = post["title"]
-  description = data["description"].to_s
-  url = post["url"]
-  series = post["category"]
-  tags = hashtags(data["devto_tags"])
-
-  {
-    "LinkedIn" => {
-      text: compose(title, "#{description}\n\nThe latest in my #{series} series.", "Read it here: #{url}",
-                    tags, LINKEDIN_LIMIT) { |t| plain_length(t) },
-      count: ->(t) { "#{plain_length(t)} / #{LINKEDIN_LIMIT} characters (limit unverified)" }
-    },
-    "Bluesky" => {
-      # X and Bluesky: no title, and the hashtags follow the link on its line.
-      text: compose(nil, description, url, tags.first(2), BLUESKY_LIMIT, tag_separator: " ") { |t| bluesky_length(t) },
-      count: ->(t) { "#{bluesky_length(t)} / #{BLUESKY_LIMIT} graphemes (link counted in full)" }
-    },
-    "X" => {
-      text: compose(nil, description, url, tags.first(2), X_LIMIT, tag_separator: " ") { |t| x_length(t) },
-      count: ->(t) { "#{x_length(t)} / #{X_LIMIT} weighted characters (link counts as #{X_URL_LENGTH})" }
-    },
-    "Substack Note" => {
-      text: compose("New in #{series}: #{title}", description, url, [], SUBSTACK_LIMIT) { |t| plain_length(t) },
-      count: ->(t) { "#{plain_length(t)} / #{SUBSTACK_LIMIT} characters (self-imposed)" }
-    }
-  }
-end
-
-def issue_body(post, data, body, draft, devto_failed)
+def issue_body(post, data, body, draft, devto_failed, skeet, bluesky_failed)
   checklist = []
   if draft
     checklist << "- [ ] Publish the dev.to draft: #{draft['devto_url']}"
   elsif devto_failed && data["devto_tags"]
     checklist << "- [ ] dev.to draft was **not** created (the dev.to step failed; see the Crosspost run)"
   end
-  checklist += ["- [ ] Substack post", "- [ ] LinkedIn", "- [ ] Bluesky", "- [ ] X", "- [ ] Substack Note"]
+  bluesky = if skeet
+              "- [x] Bluesky, posted automatically: #{skeet['bluesky_url']}"
+            elsif bluesky_failed
+              "- [ ] Bluesky (the automatic post **failed**; see the Crosspost run, then post the text below by hand)"
+            else
+              "- [ ] Bluesky"
+            end
+  checklist += ["- [ ] Substack post", "- [ ] LinkedIn", bluesky, "- [ ] X", "- [ ] Substack Note"]
 
   sections = channel_texts(post, data).map do |name, c|
     # A fence longer than any backtick run in the text, so it can't close early.
     fence = "`" * [3, (c[:text].scan(/`+/).map(&:length).max || 0) + 1].max
-    ["### #{name}", "", "_#{c[:count].call(c[:text])}_", "", "#{fence}text", c[:text], fence, ""]
+    note = ("Already posted: #{skeet['bluesky_url']}" if name == "Bluesky" && skeet)
+    ["### #{name}", "", *([note, ""] if note), "_#{c[:count].call(c[:text])}_", "", "#{fence}text", c[:text], fence, ""]
   end
 
   [
     "<!-- #{MARKER}: #{post['path']} -->",
     "**Live:** #{post['url']}",
     ("**dev.to draft:** #{draft['devto_url']}" if draft),
+    ("**Bluesky:** #{skeet['bluesky_url']}" if skeet),
     "**Series:** #{post['category']}",
     "",
     "## Checklist",
@@ -342,6 +258,8 @@ end
 posts = parse_json_array(ENV["POSTS"])
 drafts = parse_json_array(ENV["DRAFTS"])
 devto_failed = ENV["DEVTO_RESULT"] == "failure"
+skeets = parse_json_array(ENV["BLUESKY"])
+bluesky_failed = ENV["BLUESKY_RESULT"] == "failure"
 
 candidates = posts.select { |p| SERIES.include?(p["category"]) }
 (posts - candidates).each { |p| puts "not a series post, skipped: #{p['path']}" }
@@ -357,7 +275,9 @@ prepared = candidates.map do |post|
   data, body = split_post(post["path"])
   data ||= {}
   draft = drafts.find { |d| d["path"] == post["path"] }
-  { "post" => post, "title" => "Share: #{post['title']}", "body" => issue_body(post, data, body, draft, devto_failed) }
+  skeet = skeets.find { |b| b["path"] == post["path"] }
+  { "post" => post, "title" => "Share: #{post['title']}",
+    "body" => issue_body(post, data, body, draft, devto_failed, skeet, bluesky_failed) }
 end
 
 if options[:dry_run]
