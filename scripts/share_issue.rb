@@ -2,7 +2,8 @@
 
 # Opens a "Share" issue for each newly live series post: a checklist plus
 # ready-to-paste text for LinkedIn, Bluesky, X and Substack, each fitted to
-# that channel's length rules. Stage 3 of the Crosspost workflow. Nothing is
+# that channel's length rules, plus the whole post ready to paste into a
+# Substack post. Stage 3 of the Crosspost workflow. Nothing is
 # posted anywhere; the issue is a reminder with the text ready. Ruby standard
 # library only.
 #
@@ -12,6 +13,12 @@
 # POSTS is verify's `posts` output; DRAFTS is devto's `drafts` output (may be
 # empty or missing when that job was skipped or failed). DEVTO_RESULT is the
 # devto job's result, so a failed draft is called out in the issue.
+#
+# The Substack post section is the post converted the same way as the dev.to
+# body (scripts/crosspost_markdown.rb), rendered in the issue so it can be
+# selected and copied as rich text. Substack has no canonical URL setting, so
+# the body opens with an "Originally published at" line. A body too long for
+# an issue is left out, with a pointer to the live post instead.
 #
 # Only series posts (SERIES below) get an issue. Each issue body carries a
 # hidden marker with the post's path; a post that already has an issue, open
@@ -35,7 +42,7 @@ require "optparse"
 require "uri"
 require "yaml"
 
-ROOT = File.expand_path("..", __dir__)
+require_relative "crosspost_markdown"
 
 # Must match scripts/devto_draft.rb, scripts/check_front_matter.rb,
 # index.html and _tabs/writing.md.
@@ -96,12 +103,64 @@ rescue JSON::ParserError
   []
 end
 
-def front_matter(path)
-  lines = File.read(File.join(ROOT, path), encoding: "UTF-8").lines
-  close = lines[1..].index { |l| l.chomp == "---" }
-  raise "front matter is not closed" unless lines.first&.chomp == "---" && close
+# GitHub rejects an issue body over 65,536 characters; the rest of the issue
+# needs a few thousand.
+SUBSTACK_BODY_MAX = 55_000
 
-  YAML.safe_load(lines[1..close].join, permitted_classes: [Date]) || {}
+def site_of(url)
+  uri = URI(url)
+  "#{uri.scheme}://#{uri.host}#{":#{uri.port}" unless [80, 443].include?(uri.port)}"
+end
+
+# GitHub issues render each newline as a line break, and posts are written a
+# sentence per line, so consecutive prose lines are joined into one. Lines
+# that start a heading, list, quote, table, image, caption, HTML or code fence
+# are left alone, and so is everything inside a code fence.
+STRUCTURAL = /\A\s*(?:[#>|!<_*+-]|\d+[.)]\s|```|~~~)|\A\s*\z/
+
+def unwrap_prose(text)
+  out = []
+  fenced = false
+  prev_prose = false
+  text.each_line(chomp: true) do |line|
+    if line.match?(/\A\s*(```|~~~)/)
+      fenced = !fenced
+      out << line
+      prev_prose = false
+    elsif fenced || line.match?(STRUCTURAL)
+      out << line
+      prev_prose = false
+    elsif prev_prose
+      out[-1] = "#{out[-1]} #{line.strip}"
+    else
+      out << line
+      prev_prose = true
+    end
+  end
+  "#{out.join("\n")}\n"
+end
+
+# The Substack post section: title and subtitle to paste into their own
+# fields, then the body rendered (not fenced) so it copies as rich text.
+def substack_section(post, data, body)
+  subpath = data["media_subpath"].is_a?(String) ? data["media_subpath"] : nil
+  text = unwrap_prose(crosspost_body(body, site_of(post["url"]), data["galleries"], subpath))
+  intro = "_Originally published at [#{post['url'].sub(%r{\Ahttps?://}, '')}](#{post['url']})._"
+  rendered = "#{intro}\n\n#{text}"
+
+  lines = ["### Substack post", "",
+           "Title and subtitle go in their own fields. For the body, open the section below, " \
+           "select from the first line to the last and paste into the Substack editor; " \
+           "images and links come along. Check the photos uploaded before publishing.", "",
+           "**Title**", "", "```text", post["title"], "```", "",
+           "**Subtitle**", "", "```text", data["description"].to_s, "```", ""]
+  if rendered.length > SUBSTACK_BODY_MAX
+    lines + ["_The post is too long to include here (#{rendered.length} characters). " \
+             "Copy the body from the live post: #{post['url']}_", ""]
+  else
+    lines + ["<details>", "<summary>Body</summary>", "",
+             rendered, "", "</details>", ""]
+  end
 end
 
 # ---- Length counting -------------------------------------------------------
@@ -186,14 +245,14 @@ def channel_texts(post, data)
   }
 end
 
-def issue_body(post, data, draft, devto_failed)
+def issue_body(post, data, body, draft, devto_failed)
   checklist = []
   if draft
     checklist << "- [ ] Publish the dev.to draft: #{draft['devto_url']}"
   elsif devto_failed && data["devto_tags"]
     checklist << "- [ ] dev.to draft was **not** created (the dev.to step failed; see the Crosspost run)"
   end
-  checklist += ["- [ ] LinkedIn", "- [ ] Bluesky", "- [ ] X", "- [ ] Substack Note"]
+  checklist += ["- [ ] Substack post", "- [ ] LinkedIn", "- [ ] Bluesky", "- [ ] X", "- [ ] Substack Note"]
 
   sections = channel_texts(post, data).map do |name, c|
     # A fence longer than any backtick run in the text, so it can't close early.
@@ -215,6 +274,7 @@ def issue_body(post, data, draft, devto_failed)
     "",
     "Edit before posting if you like. Counts are for the text exactly as written.",
     "",
+    *substack_section(post, data, body),
     *sections.flatten,
     "Close this issue once it has been shared."
   ].compact.join("\n")
@@ -292,9 +352,10 @@ if candidates.empty?
 end
 
 prepared = candidates.map do |post|
-  data = front_matter(post["path"])
+  data, body = split_post(post["path"])
+  data ||= {}
   draft = drafts.find { |d| d["path"] == post["path"] }
-  { "post" => post, "title" => "Share: #{post['title']}", "body" => issue_body(post, data, draft, devto_failed) }
+  { "post" => post, "title" => "Share: #{post['title']}", "body" => issue_body(post, data, body, draft, devto_failed) }
 end
 
 if options[:dry_run]
