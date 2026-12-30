@@ -7,15 +7,15 @@
 # posted anywhere; the issue is a reminder with the text ready. Ruby standard
 # library only.
 #
-#   POSTS='[...]' DRAFTS='[...]' BLUESKY='[...]' GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo \
+#   POSTS='[...]' DRAFTS='[...]' BLUESKY='[...]' X='[...]' GITHUB_TOKEN=... GITHUB_REPOSITORY=owner/repo \
 #     ruby scripts/share_issue.rb [--dry-run] [--api-base URL]
 #
 # POSTS is verify's `posts` output; DRAFTS is devto's `drafts` output (may be
 # empty or missing when that job was skipped or failed). DEVTO_RESULT is the
-# devto job's result, so a failed draft is called out in the issue. BLUESKY
-# and BLUESKY_RESULT are the same for the bluesky job: a post it made is
-# ticked off with its link; when it failed, the Bluesky text is left to post
-# by hand.
+# devto job's result, so a failed draft is called out in the issue. BLUESKY /
+# BLUESKY_RESULT and X / X_RESULT are the same for the bluesky and x jobs: a
+# post they made is ticked off with its link; when one failed, its text is
+# left to post by hand.
 #
 # The Substack post section is the post converted the same way as the dev.to
 # body (scripts/crosspost_markdown.rb), rendered in the issue so it can be
@@ -154,26 +154,32 @@ def substack_section(post, data, body)
   end
 end
 
-def issue_body(post, data, body, draft, devto_failed, skeet, bluesky_failed)
+# Channels posted by an earlier job: name => { "entry" => that job's output
+# object for this post (or nil), "failed" => whether the job failed, "key" =>
+# the entry's link field }.
+def issue_body(post, data, body, draft, devto_failed, auto)
   checklist = []
   if draft
     checklist << "- [ ] Publish the dev.to draft: #{draft['devto_url']}"
   elsif devto_failed && data["devto_tags"]
     checklist << "- [ ] dev.to draft was **not** created (the dev.to step failed; see the Crosspost run)"
   end
-  bluesky = if skeet
-              "- [x] Bluesky, posted automatically: #{skeet['bluesky_url']}"
-            elsif bluesky_failed
-              "- [ ] Bluesky (the automatic post **failed**; see the Crosspost run, then post the text below by hand)"
-            else
-              "- [ ] Bluesky"
-            end
-  checklist += ["- [ ] Substack post", "- [ ] LinkedIn", bluesky, "- [ ] X", "- [ ] Substack Note"]
+  link = ->(name) { auto.dig(name, "entry")&.fetch(auto[name]["key"], nil) }
+  item = lambda do |name|
+    if link.call(name)
+      "- [x] #{name}, posted automatically: #{link.call(name)}"
+    elsif auto.dig(name, "failed")
+      "- [ ] #{name} (the automatic post **failed**; see the Crosspost run, then post the text below by hand)"
+    else
+      "- [ ] #{name}"
+    end
+  end
+  checklist += ["- [ ] Substack post", "- [ ] LinkedIn", item.call("Bluesky"), item.call("X"), "- [ ] Substack Note"]
 
   sections = channel_texts(post, data).map do |name, c|
     # A fence longer than any backtick run in the text, so it can't close early.
     fence = "`" * [3, (c[:text].scan(/`+/).map(&:length).max || 0) + 1].max
-    note = ("Already posted: #{skeet['bluesky_url']}" if name == "Bluesky" && skeet)
+    note = ("Already posted: #{link.call(name)}" if auto.key?(name) && link.call(name))
     ["### #{name}", "", *([note, ""] if note), "_#{c[:count].call(c[:text])}_", "", "#{fence}text", c[:text], fence, ""]
   end
 
@@ -181,7 +187,8 @@ def issue_body(post, data, body, draft, devto_failed, skeet, bluesky_failed)
     "<!-- #{MARKER}: #{post['path']} -->",
     "**Live:** #{post['url']}",
     ("**dev.to draft:** #{draft['devto_url']}" if draft),
-    ("**Bluesky:** #{skeet['bluesky_url']}" if skeet),
+    ("**Bluesky:** #{link.call('Bluesky')}" if link.call("Bluesky")),
+    ("**X:** #{link.call('X')}" if link.call("X")),
     "**Series:** #{post['category']}",
     "",
     "## Checklist",
@@ -260,6 +267,8 @@ drafts = parse_json_array(ENV["DRAFTS"])
 devto_failed = ENV["DEVTO_RESULT"] == "failure"
 skeets = parse_json_array(ENV["BLUESKY"])
 bluesky_failed = ENV["BLUESKY_RESULT"] == "failure"
+xposts = parse_json_array(ENV["X"])
+x_failed = ENV["X_RESULT"] == "failure"
 
 candidates = posts.select { |p| SERIES.include?(p["category"]) }
 (posts - candidates).each { |p| puts "not a series post, skipped: #{p['path']}" }
@@ -275,9 +284,12 @@ prepared = candidates.map do |post|
   data, body = split_post(post["path"])
   data ||= {}
   draft = drafts.find { |d| d["path"] == post["path"] }
-  skeet = skeets.find { |b| b["path"] == post["path"] }
+  auto = {
+    "Bluesky" => { "entry" => skeets.find { |b| b["path"] == post["path"] }, "failed" => bluesky_failed, "key" => "bluesky_url" },
+    "X" => { "entry" => xposts.find { |b| b["path"] == post["path"] }, "failed" => x_failed, "key" => "x_url" }
+  }
   { "post" => post, "title" => "Share: #{post['title']}",
-    "body" => issue_body(post, data, body, draft, devto_failed, skeet, bluesky_failed) }
+    "body" => issue_body(post, data, body, draft, devto_failed, auto) }
 end
 
 if options[:dry_run]

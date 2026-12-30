@@ -39,7 +39,7 @@ require "yaml"
 require_relative "crosspost_markdown"
 require_relative "share_text"
 
-# Must match scripts/share_issue.rb, scripts/devto_draft.rb,
+# Must match scripts/share_issue.rb, scripts/devto_draft.rb, scripts/x_post.rb,
 # scripts/check_front_matter.rb, index.html and _tabs/writing.md.
 SERIES = ["Gradle to the Grave", "AI for the Rest of Us", "Stream of Kasso-ness"].freeze
 

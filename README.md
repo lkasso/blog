@@ -125,18 +125,29 @@ URL is already on your Bluesky is skipped, so re-running is safe. This needs
 the `BLUESKY_HANDLE` and `BLUESKY_APP_PASSWORD` repository secrets (an app
 password from Bluesky's settings, never the account password).
 
+The same post goes to **X**, with the same text and no card (X makes its own
+from the page). A post whose URL is among your last 10 X posts is skipped.
+X charges per request: about $0.20 a post, from prepaid credits bought at
+console.x.com. Secrets: `X_CLIENT_ID` and `X_CLIENT_SECRET` (the app's OAuth
+2.0 client), `X_REFRESH_TOKEN` (issued with the scopes `tweet.read
+tweet.write users.read offline.access`), and `X_SECRET_WRITER`, a fine-grained
+GitHub token for this repository with only **Secrets: read and write**. X may
+replace the refresh token on every use, and the workflow saves the new one
+with that token. If the X step ever reports that refreshing failed, issue a
+new refresh token and update `X_REFRESH_TOKEN`.
+
 Every live **series** post also gets a **Share issue** in this repository,
 "Share: <title>". It has a checklist (the dev.to draft if there is one, a
 Substack post, LinkedIn, Bluesky, X, Substack Note) and copy-ready text for
-each channel, fitted to its length limit, with the count shown. Bluesky is
-ticked off with a link when it was posted. Nothing else is posted for you.
+each channel, fitted to its length limit, with the count shown. Bluesky and X
+are ticked off with a link when they were posted. Nothing else is posted for you.
 Close the issue once it is shared. Re-runs never open a second issue for the
 same post, even if the first is closed.
 
 To re-check a post by hand (for example a future-dated one, once it is live),
 run it from the Actions tab: **Crosspost → Run workflow**, with `post` set to
 its path, such as `_posts/2026-09-26-eddy-currents-and-hot-metal.md`. That run
-also creates the dev.to draft, Bluesky post and Share issue if they are due. Or check liveness locally:
+also creates the dev.to draft, Bluesky and X posts and Share issue if they are due. Or check liveness locally:
 
 ```bash
 ruby scripts/verify_live.rb _posts/2026-09-26-eddy-currents-and-hot-metal.md
