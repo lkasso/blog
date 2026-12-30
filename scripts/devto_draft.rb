@@ -15,7 +15,7 @@
 # canonical_url, the series name as the dev.to series, and its image (as an
 # absolute URL) as main_image. The body is the post's Markdown with the front
 # matter removed, the era-card <div> wrappers removed, each photo gallery
-# ({% include gallery.html %}) turned into a plain list of images, kramdown
+# ({% include gallery.html %}) replaced by its first photo, kramdown
 # attribute lists such as {: w="1600" h="1200" } removed, and site-relative
 # links and images made absolute (images under media_subpath, if set).
 #
@@ -97,18 +97,16 @@ GALLERY_INCLUDE = /\{%-?\s*include\s+gallery\.html\b(.*?)-?%\}/m
 # own, so a Ruby hash like {:a => 1} in a code block is left alone.
 IAL = /(?<=\))[ \t]*\{:[^}\n]*\}|^[ \t]*\{:[^}\n]*\}[ \t]*$/
 
-# dev.to can't show the tile grid, so a gallery becomes its photos, one after
-# another, each with its alt text.
+# dev.to can't show the tile grid, and photos stacked one after another read
+# badly, so a gallery becomes its first photo, with its alt text. Put the
+# photo you want on dev.to first in the gallery.
 def gallery_markdown(args, galleries, subpath)
   name = args[/\bname\s*=\s*["']([^"']*)["']/, 1]
   photos = galleries.is_a?(Hash) ? galleries[name] : nil
   return "" unless photos.is_a?(Array)
 
-  photos.filter_map do |photo|
-    next unless photo.is_a?(Hash) && photo["path"].is_a?(String)
-
-    "![#{photo['alt']}](#{media_path(photo['path'], subpath)})"
-  end.join("\n\n")
+  photo = photos.find { |p| p.is_a?(Hash) && p["path"].is_a?(String) }
+  photo ? "![#{photo['alt']}](#{media_path(photo['path'], subpath)})" : ""
 end
 
 # A media path as Chirpy serves it: under the post's media_subpath unless it
@@ -241,7 +239,9 @@ posts.each do |post|
     "body_markdown" => dev_to_body(body, site, data["galleries"], subpath),
     "published" => false,
     "description" => data["description"].to_s,
-    "tags" => tags.join(","),
+    # Forem permits tags only as an array ({ tags: [] }); a comma-separated
+    # string is dropped without an error and the draft gets no tags.
+    "tags" => tags.map(&:to_s),
     "canonical_url" => post["url"],
     "series" => post["category"]
   }
