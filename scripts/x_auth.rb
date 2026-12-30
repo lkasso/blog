@@ -8,8 +8,8 @@
 # It asks for the app's OAuth 2.0 Client ID and Client Secret (typed input is
 # hidden), opens X's approval page in your browser, catches the redirect on
 # http://127.0.0.1:8976/callback, trades the code for tokens, and saves
-# X_CLIENT_ID, X_CLIENT_SECRET and X_REFRESH_TOKEN as repository secrets with
-# `gh secret set`. No secret is printed. Needs the gh CLI, logged in with
+# X_CLIENT_ID, X_CLIENT_SECRET and X_REFRESH_TOKEN as secrets of the
+# repository's "crosspost" environment with `gh secret set --env`. No secret is printed. Needs the gh CLI, logged in with
 # access to this repository.
 #
 # The app's callback URL in console.x.com must be exactly
@@ -33,6 +33,7 @@ require "uri"
 PORT = Integer(ENV.fetch("X_AUTH_PORT", "8976"))
 REDIRECT = "http://127.0.0.1:#{PORT}/callback"
 SCOPES = "tweet.read tweet.write users.read offline.access"
+ENVIRONMENT = "crosspost"
 AUTHORIZE = "https://x.com/i/oauth2/authorize"
 TOKEN = "https://api.x.com/2/oauth2/token"
 
@@ -44,7 +45,7 @@ def ask(prompt, secret: false)
 end
 
 def gh_secret(name, value)
-  _, err, status = Open3.capture3("gh", "secret", "set", name, stdin_data: value)
+  _, err, status = Open3.capture3("gh", "secret", "set", name, "--env", ENVIRONMENT, stdin_data: value)
   abort "gh secret set #{name} failed: #{err.strip}" unless status.success?
   puts "saved #{name}"
 end
