@@ -1,0 +1,9 @@
+{%- comment -%}
+  Shadows the theme's table of contents, which this site does not show.
+
+  The box still has to exist, hidden. On any post with a heading, Chirpy's
+  post.min.js un-hides #toc-wrapper without checking that it is there. When it
+  is missing the script throws, and everything after that line never runs,
+  including the lightbox that opens photos and galleries full size.
+{%- endcomment -%}
+<div id="toc-wrapper" hidden><nav id="toc"></nav></div>
