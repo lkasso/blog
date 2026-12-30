@@ -1,6 +1,7 @@
 ---
 title: "Nobody wants to use Autodesk"
 date: 2026-12-29
+redirect_from: /ai-for-the-rest-of-us/2026/12/29/nobody-wants-to-open-autodesk.html
 categories: [AI for the Rest of Us]
 devto_tags: [3dbuilds, claude, 3dprinting]
 description: "I gave Claude's 3D Builds three photos of my messy nightstand and, one nine-hour print later, I had a brand new custom organizer."
