@@ -33,6 +33,11 @@ jobs:
       - name: Check post images
         run: ruby scripts/check_images.rb
 
+      # Every Crosspost stage in --dry-run mode on every post, so a broken
+      # crosspost script fails here instead of on a real post after deploy.
+      - name: Check crosspost scripts
+        run: ruby scripts/check_crosspost.rb
+
       # Same command and environment the Pages workflow deploys with, so a PR
       # that builds here is a PR that will deploy.
       - name: Build site
